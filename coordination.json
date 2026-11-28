@@ -2,7 +2,7 @@
   "$schema": "../mokulearner-node/docs/general-specs/coordination.schema.json",
   "repo": "kuleana-portal",
   "role": "The commons reports at kuleana.ainadesign.org — a registry-driven public record of who cares for each moku and what comes of it. The Green Fee report (FY2027, 91 projects) is its first cohort, which makes this repo the family's record for Green Fee projects. A versioned award registry governs identity, cohort membership and publication; a human publishes, never an automated process. Kept by Āina Design Corp; not deployed for, adopted by, or endorsed by any government agency.",
-  "updated": "2026-11-12",
+  "updated": "2026-11-28",
   "spec": "../mokulearner-node/docs/general-specs/CROSS-REPO-COORDINATION.md",
   "reconciledBy": "mokunet-org/leo",
   "provides": [
@@ -29,6 +29,24 @@
       "at": "2026-11-12",
       "by": "claude (mokulearner-node session, steward-directed, branch chore/ack-family-member)",
       "note": "This repo's half: coordination.json added (PR #36, merged 2026-11-12) with provides[].registry.published.read, consumers [mokulearner-node]. No site, registry, schema or build change. mokunet-org's co-ratification of the repo enum is recorded as owed in the change record (mokunet-org PR #72); if org objects, this entry follows the resolution."
+    },
+    {
+      "change": "2026-11-17-kuleana-surfaces-named",
+      "domain": "public-fact",
+      "authorizedBy": "mokunet-org",
+      "status": "applied",
+      "at": "2026-11-28",
+      "by": "claude (mokulearner-node session 2026-11-28, steward-directed, branch coordinate/kuleana-acks-2026-11-28)",
+      "note": "The site names itself Kuleana · commons reports throughout (README, CONTRIBUTING, release notes, page meta), and since #40 (aa1ee4b) the kicker and breadcrumb links say Kuleana · commons reports, never bare Kuleana. The guide is linked only under its full name (see 2026-11-27-kuleana-guide-linked)."
+    },
+    {
+      "change": "2026-11-27-kuleana-guide-linked",
+      "domain": "public-fact",
+      "authorizedBy": "mokunet-org",
+      "status": "applied",
+      "at": "2026-11-28",
+      "by": "claude (mokulearner-node session 2026-11-28, steward-directed, branch coordinate/kuleana-acks-2026-11-28)",
+      "note": "#39 (f3c0901): the home header carries the guide as Kuleana · trail and park guide, staged Under development with phone apps to follow and expect gaps, linking the interim §7 address https://ainadomain.web.app/ (scripts/build.mjs GUIDE_URL); the hero and meta description lead with ecological stewardship."
     }
   ]
 }
