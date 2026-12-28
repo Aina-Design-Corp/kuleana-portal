@@ -20,6 +20,24 @@ function go(id) {
 }
 
 // --- 1 · choose ---------------------------------------------------------------
+const list = (a) => a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a.at(-1)}`;
+const labels = (ms) => list(ms.map((m) => m.name + (m.alsoCalled ? ` (also called ${m.alsoCalled})` : '')));
+const reachNow = () => reachOf(S.reach, placed().map(([id]) => id), D.names, S.area ?? []);
+const reachName = () => S.reach === 'all' ? 'All the main Hawaiian Islands' : S.reach === 'islands' ? `All of ${list(reachNow().islands)}` : 'Only the moku where it was collected';
+// Later steps already on screen follow a change made further up.
+function refresh() {
+  if (!$('s3').hidden) drawRecord();
+  if (!$('s4').hidden) drawSummary();
+  if (!$('s5').hidden) drawSignup();
+}
+function begin(state) {
+  S = { reach: 'moku', ...state };
+  $('columns').hidden = true;
+  STEPS.slice(1).forEach((s) => { $(s).hidden = true; });
+  ['q0', 'q1', 'q2', 'q3'].forEach((q) => { $(q).value = ''; });
+  draw();
+  go('s2');
+}
 function load({ rows, c, title, practice = false, single = false }) {
   problem('');
   const points = rows.slice(1).map((r) => {
@@ -30,13 +48,8 @@ function load({ rows, c, title, practice = false, single = false }) {
   if (points.every((p) => p.how === 'none')) {
     return problem('None of those locations are in Hawaiʻi. The demo needs latitude and longitude in decimal degrees, such as 21.3073 and -157.8573.');
   }
-  S = { rows, c, points, title, practice, single };
-  $('columns').hidden = true;
-  STEPS.slice(1).forEach((s) => { $(s).hidden = true; });
-  ['q1', 'q2', 'q3'].forEach((q) => { $(q).value = ''; });
-  draw();
-  $('try-status').textContent = `${count(points.length, 'location')} placed.`;
-  go('s2');
+  begin({ rows, c, points, title, practice, single });
+  $('try-status').textContent = `${count(points.length, 'location')} read.`;
 }
 function loadText(text, title, practice) {
   const rows = parseCsv(text);
@@ -61,6 +74,13 @@ $('file').addEventListener('change', async (e) => {
 });
 $('useCols').addEventListener('click', () => load({ ...pending, c: { lat: +$('colLat').value, lng: +$('colLng').value } }));
 $('coords').addEventListener('submit', (e) => { e.preventDefault(); loadPoint($('lat').value, $('lng').value, 'One location'); });
+const ISLANDS = [...new Set(D.names.map((m) => m.island))];
+$('areaPick').replaceChildren(...ISLANDS.map((i) => el('option', { value: i, textContent: `All of ${i}` })), el('option', { value: 'all', textContent: 'All the main Hawaiian Islands' }));
+$('area').addEventListener('submit', (e) => {
+  e.preventDefault(); problem('');
+  const v = $('areaPick').value;
+  begin({ rows: null, points: [], practice: false, area: v === 'all' ? ISLANDS : [v], reach: v === 'all' ? 'all' : 'islands', title: v === 'all' ? 'Research across the main Hawaiian Islands' : `Research across ${v}` });
+});
 $('here').addEventListener('click', () => {
   if (!navigator.geolocation) return problem('This browser cannot share a location. Type one in, or use the practice data.');
   $('try-status').textContent = 'Finding your location.';
@@ -78,11 +98,12 @@ const placed = () => {
 };
 function draw() {
   $('what').replaceChildren(el('strong', { textContent: S.title }), S.practice ? ' ' : '', S.practice ? el('span', { className: 'sample-chip', textContent: 'Practice data' }) : '');
-  drawMap(); drawConfirm(); drawCounts();
+  drawMap(); drawConfirm(); drawCounts(); drawReach(); refresh();
 }
 function drawMap() {
   const shown = S.points.filter((p) => p.how !== 'none'), on = new Set(placed().map(([id]) => id));
-  const islands = new Set(shown.map((p) => NAME.get(p.id).island));
+  const R = reachNow(), reach = new Set(R.without.map((m) => m.id));
+  const islands = new Set([...shown.map((p) => NAME.get(p.id).island), ...R.islands]);
   const xs = [], ys = [], centre = new Map();
   let paths = '';
   for (const f of D.map.features) {
@@ -95,14 +116,14 @@ function drawMap() {
     }
     const bx = big.map(([a]) => X(a)), by = big.map(([, b]) => Y(b));
     centre.set(id, [(Math.min(...bx) + Math.max(...bx)) / 2, (Math.min(...by) + Math.max(...by)) / 2]);
-    paths += `<path d="${d}" fill-rule="evenodd"${on.has(id) ? ' class="on"' : ''}/>`;
+    paths += `<path d="${d}" fill-rule="evenodd"${on.has(id) ? ' class="on"' : reach.has(id) ? ' class="reach"' : ''}/>`;
   }
   for (const p of shown) { xs.push(X(p.lng)); ys.push(Y(p.lat)); }
   const min = (a) => a.reduce((m, v) => Math.min(m, v), Infinity), max = (a) => a.reduce((m, v) => Math.max(m, v), -Infinity);
   const x0 = min(xs), y0 = min(ys), w = max(xs) - x0, h = max(ys) - y0, pad = Math.max(w, h) * 0.05, size = Math.max(w, h);
   const dots = shown.map((p) => `<circle cx="${X(p.lng).toFixed(2)}" cy="${Y(p.lat).toFixed(2)}" r="${size * 0.013}"${mokuOf(p) ? '' : ' class="maybe"'}/>`).join('');
-  const labels = [...on].map((id) => `<text x="${centre.get(id)[0]}" y="${centre.get(id)[1]}" font-size="${size * 0.045}">${NAME.get(id).name}</text>`).join('');
-  $('map').innerHTML = `<svg viewBox="${x0 - pad} ${y0 - pad} ${w + 2 * pad} ${h + 2 * pad}" role="img" aria-label="Map of ${[...islands].join(', ')} showing the locations and their moku. The same information is in the table below.">${paths}${labels}${dots}</svg>`;
+  const tags = [...on].map((id) => `<text x="${centre.get(id)[0]}" y="${centre.get(id)[1]}" font-size="${size * 0.045}">${NAME.get(id).name}</text>`).join('');
+  $('map').innerHTML = `<svg viewBox="${x0 - pad} ${y0 - pad} ${w + 2 * pad} ${h + 2 * pad}" role="img" aria-label="Map of ${[...islands].join(', ')} showing its moku and any locations. The same information is in the text below.">${paths}${tags}${dots}</svg>`;
 }
 function drawConfirm() {
   const groups = new Map();
@@ -117,6 +138,7 @@ function drawConfirm() {
   }));
 }
 function drawCounts() {
+  if (!S.points.length) return $('counts').replaceChildren();
   const rows = placed().map(([id, n]) => [full(id), n]);
   const wait = S.points.filter((p) => p.how === 'nearest' && p.ok === null).length;
   const none = S.points.filter((p) => p.how === 'none' || p.ok === false).length;
@@ -128,33 +150,63 @@ function drawCounts() {
     el('tbody', {}, ...rows.map(([a, b]) => el('tr', {}, el('td', { textContent: a }), el('td', { textContent: b }))))));
 }
 
+function drawReach() {
+  const ids = placed().map(([id]) => id), isl = reachOf('islands', ids, D.names).islands;
+  if (!S.area && !ids.length) S.reach = 'moku';
+  $('reach').hidden = !!S.area || !ids.length;
+  $('reachPick').replaceChildren(...[['moku', 'Only the moku where it was collected'], ['islands', `All of ${list(isl)}`], ['all', 'All the main Hawaiian Islands']]
+    .map(([v, words]) => el('label', {}, el('input', { type: 'radio', name: 'reach', value: v, checked: S.reach === v, onchange: () => { S.reach = v; drawMap(); drawReachSays(); refresh(); } }), words)));
+  drawReachSays();
+}
+function drawReachSays() {
+  const R = reachNow(), n = R.covered.length, out = [];
+  if (S.area) {
+    out.push(n === 1 ? 'On the State\'s map this island is one moku.' : `This covers ${n} moku. Each has its own people to ask.`);
+    out.push(...R.islands.map((i) => `${i}: ${labels(R.covered.filter((m) => m.island === i))}.`));
+  } else if (S.reach !== 'moku') {
+    out.push(`Collected in ${R.collected.length} of the ${n} moku it would speak for.`);
+    if (R.without.length) out.push('No data from:', ...R.islands.map((i) => [i, R.without.filter((m) => m.island === i)]).filter(([, w]) => w.length).map(([i, w]) => `${i}: ${labels(w)}.`));
+  }
+  if (S.reach === 'all') out.push('The map covers the main islands. Papahānaumokuākea, to the northwest, is not on it.');
+  $('reachSays').replaceChildren(...(out.length ? [el('div', { className: 'ask' }, ...out.map((s) => el('p', { textContent: s })))] : []));
+}
+
 // --- 3 · context --------------------------------------------------------------
 function drawRecord() {
-  const ids = placed().map(([id]) => id);
+  const R = reachNow(), ids = R.covered.map((m) => m.id);
+  $('q0wrap').hidden = !!S.area || !R.without.length;
   if (!ids.length) return $('record').replaceChildren(el('p', { textContent: 'No location is placed in a moku yet. You can still answer the questions below.' }));
-  $('record').replaceChildren(...ids.flatMap((id) => {
-    const work = D.onRecord[id] ?? [];
-    return [el('h3', { textContent: `On record in ${full(id)}` }), work.length
-      ? el('ul', {}, ...work.map((w) => el('li', {}, el('a', { href: `../projects/${w.slug}/index.html`, textContent: w.project }), el('span', { className: 'small', textContent: ' · a State-funded project; its place is read from its name, not yet confirmed' }))))
-      : el('p', { textContent: 'Nothing recorded here yet. That says our record is young, not that no one is caring for this place.' })];
-  }));
+  const link = (w) => el('a', { href: `../projects/${w.slug}/index.html`, textContent: w.project });
+  const note = 'These are State-funded projects. Their places are read from their names, not yet confirmed.';
+  const young = 'Our record is young. A blank does not mean no one is caring for a place.';
+  const busy = R.covered.filter((m) => D.onRecord[m.id]), quiet = R.covered.filter((m) => !D.onRecord[m.id]);
+  const body = [
+    ...(busy.length ? [el('ul', {}, ...busy.map((m) => el('li', {}, el('strong', { textContent: `${full(m.id)}: ` }), ...D.onRecord[m.id].flatMap((w, k) => k ? ['; ', link(w)] : [link(w)])))), el('p', { className: 'small', textContent: note })] : []),
+    ...(quiet.length ? [el('p', {}, el('strong', { textContent: 'Nothing recorded yet: ' }), R.islands.map((i) => [i, quiet.filter((m) => m.island === i)]).filter(([, q]) => q.length).map(([i, q]) => `${labels(q)} (${i})`).join('; ') + `. ${young}`)] : []),
+  ];
+  const head = `Work on record in ${ids.length === 1 ? full(ids[0]) : `these ${ids.length} moku`}`;
+  // Past one island's worth, keep the questions within reach of a thumb.
+  $('record').replaceChildren(...(ids.length > 6 ? [el('details', {}, el('summary', { textContent: head }), ...body)] : [el('h3', { textContent: head }), ...body]));
 }
 
 // --- 4 · take it with you -----------------------------------------------------
 const answers = () => [['Who could use it', 'q1'], ['What they agreed to share', 'q2'], ['What comes back to them', 'q3']].map(([k, q]) => [k, $(q).value.trim() || 'Not answered yet']);
 function lines() {
-  const where = placed().map(([id, n]) => `${full(id)} (${n})`).join('; ') || 'not placed yet';
+  const R = reachNow(), wide = S.area || S.reach !== 'moku';
+  const where = placed().map(([id, n]) => `${full(id)} (${n})`).join('; ') || (S.area ? 'no locations given' : 'not placed yet');
   const loose = S.points.length - S.points.filter(mokuOf).length;
   return [
     ['Dataset', S.title + (S.practice ? ' (practice data, made up)' : '')],
-    ['Moku', where + (loose ? `; ${loose} not placed` : '')],
+    ['Collected in', where + (loose ? `; ${loose} not placed` : '')],
+    ['Finding reaches', reachName() + (S.area ? ` (${R.covered.length} moku)` : wide ? ` (${R.covered.length} moku, ${R.without.length} with no data from this study)` : '')],
+    ...(wide && !S.area && R.without.length ? [['Why it holds where nothing was collected', $('q0').value.trim() || 'Not answered yet']] : []),
     ...answers(),
     ['Suggested citation', S.practice ? 'None. This is practice data and should not be cited.'
-      : `[Your name]. [Year]. ${S.title}. [Your repository and its DOI or link]. Moku: ${placed().map(([id]) => full(id)).join('; ') || 'not placed'}.`],
+      : `[Your name]. [Year]. ${S.title}. [Your repository and its DOI or link]. ${S.area ? `Covers: ${reachName()}` : `Collected in: ${placed().map(([id]) => full(id)).join('; ') || 'not placed'}`}.`],
     ['Moku boundaries', `${D.map.credit}. Read ${D.map.read}, simplified. Not a legal boundary.`],
   ];
 }
-function drawSummary() { $('summary').replaceChildren(...lines().map(([k, v]) => el('p', {}, el('strong', { textContent: k + ': ' }), v))); }
+function drawSummary() { $('dlData').hidden = !S.rows; $('summary').replaceChildren(...lines().map(([k, v]) => el('p', {}, el('strong', { textContent: k + ': ' }), v))); }
 function save(name, text, type) {
   const url = URL.createObjectURL(new Blob([text], { type }));
   const a = el('a', { href: url, download: name }); document.body.append(a); a.click(); a.remove();
@@ -174,18 +226,19 @@ $('dlData').addEventListener('click', () => {
 });
 $('dlNote').addEventListener('click', () => save(`${base()}-read-me.txt`, [
   ...lines().map(([k, v]) => `${k}: ${v}`), '',
-  'Four columns whose names start with "added_" were added to a copy of the data. The original file was not changed.',
+  ...(S.rows ? ['Four columns whose names start with "added_" were added to a copy of the data. They say where each row was collected, not how far the finding reaches. The original file was not changed.'] : []),
   'Prepared by you with the demo at kuleana.ainadesign.org/try. Not submitted, not reviewed, not published.', '',
 ].join('\r\n'), 'text/plain;charset=utf-8'));
 
 // --- 5 · try one of yours -------------------------------------------------------
 function drawSignup() {
-  const moku = S.practice ? '' : placed().map(([id]) => full(id)).join('; ');
+  const moku = S.practice ? '' : S.area ? reachName() : placed().map(([id]) => full(id)).join('; ');
   $('signup').replaceChildren(D.signup
     ? el('p', {}, el('a', { className: 'btn', href: D.signup.replace('{moku}', encodeURIComponent(moku)), rel: 'external', textContent: 'Tell us about one dataset' }), el('br'),
       el('span', { className: 'small', textContent: moku ? `Opens a Google Form with the moku filled in: ${moku}. Your data and answers above are not sent.` : 'Opens a Google Form. Nothing from this page is sent.' }))
     : el('p', { className: 'ask', textContent: 'Sign-up is not open yet. At Research Day, leave your name with us at the poster.' }));
 }
+['q0', 'q1', 'q2', 'q3'].forEach((q) => $(q).addEventListener('input', () => { if (!$('s4').hidden) drawSummary(); }));
 document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => go(b.dataset.go)));
 $('again').addEventListener('click', () => { STEPS.slice(1).forEach((s) => { $(s).hidden = true; }); S = null; go('s1'); });
 $('credit').textContent = `Moku boundaries: ${D.map.credit}. Read ${D.map.read}, simplified for display. Not a legal boundary.${D.reviewed ? '' : ' Moku names are being reviewed.'}`;

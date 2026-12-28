@@ -1,3 +1,4 @@
+[hidden] { display:none !important; }
 .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 .step { border-top:1px solid var(--border); padding:.2rem 0 1.4rem; scroll-margin-top:.5rem; }
 .step:first-of-type { border-top:0; }
@@ -22,6 +23,11 @@ summary { cursor:pointer; padding:.6rem 0; }
 #map svg { display:block; width:100%; height:auto; max-height:62vh; background:#e6eff4; border:1px solid var(--border); border-radius:10px; }
 #map path { fill:#fbfaf6; stroke:#5f7382; stroke-width:1; vector-effect:non-scaling-stroke; }
 #map path.on { fill:#a9cdb9; stroke:var(--uhm-green); stroke-width:2; }
+#map path.reach { fill:#e3efe7; stroke:var(--uhm-green); stroke-width:1.5; stroke-dasharray:5 3; }
+#reach { border:1px solid #7a8a96; border-radius:8px; padding:.4rem 1rem .8rem; margin:1rem 0; }
+#reach legend { font-weight:700; padding:0 .3rem; }
+#reach label { display:flex; gap:.6rem; align-items:center; min-height:44px; }
+#reach .step input, #reach input[type=radio] { width:1.3rem; height:1.3rem; margin:0; flex:none; }
 #map circle { fill:var(--navy); stroke:#fff; stroke-width:2; vector-effect:non-scaling-stroke; }
 #map circle.maybe { fill:#fff; stroke:#8a4b00; stroke-width:3; }
 #map text { font-weight:700; fill:#0c2a1d; text-anchor:middle; paint-order:stroke; stroke:#fff; stroke-width:.25em; }

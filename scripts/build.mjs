@@ -588,6 +588,9 @@ community impact.</p>
 <dt>What about sensitive places or knowledge?</dt>
 <dd>Leave them out. Do not open or send us locations of burials, cultural sites or rare species, or knowledge a community has
 asked to keep. Naming the moku alone is often enough.</dd>
+<dt>What if it covers several moku, a whole island, or all of them?</dt>
+<dd>Say both things: where the data was collected, and how far the finding reaches. If an island-wide finding rests on data
+from two moku, name the ones with none and say why it holds there too. Each moku has its own people to ask.</dd>
 <dt>How is it cited?</dt>
 <dd>By your own citation and your repository's DOI. The moku is added context, not a new version of your dataset.</dd>
 <dt>Can I change my mind?</dt>

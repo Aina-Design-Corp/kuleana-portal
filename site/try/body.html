@@ -16,6 +16,8 @@
 <form id="coords" class="row"><label>Latitude <input id="lat" inputmode="text" autocomplete="off" placeholder="21.3073"></label>
 <label>Longitude <input id="lng" inputmode="text" autocomplete="off" placeholder="-157.8573"></label>
 <button class="btn ghost">Place it</button></form></details>
+<details><summary>My research covers a whole island, or all of them</summary>
+<form id="area" class="row"><label>It covers <select id="areaPick"></select></label><button class="btn ghost">Show its moku</button></form></details>
 <div id="columns" hidden><p>Which columns hold the location?</p><div class="row"><label>Latitude <select id="colLat"></select></label>
 <label>Longitude <select id="colLng"></select></label><button type="button" class="btn" id="useCols">Use these columns</button></div></div>
 <p id="problem" class="problem" role="alert" hidden></p>
@@ -28,6 +30,8 @@
 <div id="map"></div>
 <div id="confirm"></div>
 <div id="counts"></div>
+<fieldset id="reach" hidden><legend>How far does the finding reach?</legend><div id="reachPick"></div></fieldset>
+<div id="reachSays" aria-live="polite"></div>
 <p class="small">This shows <em>where</em>, not <em>impact</em>. What the data means for a place comes from the people in the next step.</p>
 <button type="button" class="btn" data-go="s3">Next: give it context</button>
 </section>
@@ -35,7 +39,8 @@
 <section id="s3" class="step" tabindex="-1" aria-labelledby="h3s" hidden>
 <h2 id="h3s">3 · Give it context</h2>
 <div id="record"></div>
-<p>Three questions worth answering with the people of that moku. A few words each is plenty, and you can leave any blank.</p>
+<label class="q" id="q0wrap" hidden>Why does it hold where nothing was collected?<textarea id="q0" rows="2" placeholder="For example: same rainfall and soils, or not known yet"></textarea></label>
+<p>Three questions worth answering with the people of each moku it reaches. A few words each is plenty, and you can leave any blank.</p>
 <label class="q">Who there could use this?<textarea id="q1" rows="2" placeholder="For example: the group restoring the stream"></textarea></label>
 <label class="q">What did they agree to share?<textarea id="q2" rows="2" placeholder="For example: readings yes, exact sites no"></textarea></label>
 <label class="q">What comes back to them?<textarea id="q3" rows="2" placeholder="For example: a yearly summary and a visit"></textarea></label>

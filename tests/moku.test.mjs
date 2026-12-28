@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { mokuId, placePoint, parseCsv, toCsv, guessColumns, coordinate } from '../site/try/moku.js';
+import { mokuId, placePoint, parseCsv, toCsv, guessColumns, coordinate, reachOf } from '../site/try/moku.js';
 
 const read = (p) => readFileSync(new URL(`../site/data/${p}`, import.meta.url), 'utf8');
 const { features } = JSON.parse(read('moku.geojson'));
@@ -45,4 +45,13 @@ test('practice data is labelled in every row and every row gets a suggestion', (
       assert.notEqual(placePoint(coordinate(r[c.lat]), coordinate(r[c.lng]), features).how, 'none');
     }
   }
+});
+test('reach is kept apart from where data was collected', () => {
+  const got = ['oahu-kona', 'oahu-koolaupoko'], n = (r) => [r.covered.length, r.collected.length, r.without.length];
+  assert.deepEqual(n(reachOf('moku', got, moku)), [2, 2, 0]);
+  assert.deepEqual(n(reachOf('islands', got, moku)), [6, 2, 4]);
+  assert.deepEqual(n(reachOf('islands', [...got, 'lanai-lahaina'], moku)), [7, 3, 4]);
+  assert.deepEqual(n(reachOf('all', got, moku)), [33, 2, 31]);
+  assert.deepEqual(n(reachOf('islands', [], moku, ['Maui'])), [12, 0, 12]);
+  assert.deepEqual(n(reachOf('moku', [], moku)), [0, 0, 0]);
 });

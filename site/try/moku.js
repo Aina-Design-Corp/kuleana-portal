@@ -97,3 +97,20 @@ export function coordinate(cell) {
   const s = String(cell ?? '').trim().replace(/°$/, '');
   return s === '' ? NaN : Number(s);
 }
+
+/**
+ * How far a study reaches, kept apart from where its data was collected.
+ * reach: 'moku' (only where collected), 'islands' (all of those islands), 'all'.
+ * Returns the moku covered, split into those with data and those without.
+ */
+export function reachOf(reach, collectedIds, names, islands = []) {
+  const got = new Set(collectedIds);
+  const on = new Set([...islands, ...names.filter((m) => got.has(m.id)).map((m) => m.island)]);
+  const covered = names.filter((m) => reach === 'all' || (reach === 'islands' ? on.has(m.island) : got.has(m.id)));
+  return {
+    islands: [...new Set(covered.map((m) => m.island))],
+    covered,
+    collected: covered.filter((m) => got.has(m.id)),
+    without: covered.filter((m) => !got.has(m.id)),
+  };
+}
