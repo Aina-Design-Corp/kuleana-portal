@@ -71,6 +71,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
+      - name: Test the moku demo's placement and data
+        run: npm test
       - name: Build portal (publication gate applied)
         run: node scripts/build.mjs
       - uses: actions/upload-pages-artifact@v5

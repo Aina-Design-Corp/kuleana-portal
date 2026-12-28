@@ -73,6 +73,6 @@ Document 1 on the site walks through the copying steps in full.
 
 ## Asking
 
-Open a discussion or an issue. Governance of the repository — teams,
+Open an issue. Governance of the repository — teams,
 protections, and the pattern a program would follow to run its own — is in
 [`docs/ENTERPRISE.md`](docs/ENTERPRISE.md).

@@ -1,0 +1,8 @@
+site,date,latitude,longitude,measure,value,unit,notes
+Practice stream 1,2026-10-05,21.3290,-157.8010,Water temperature,21.4,°C,Made-up reading
+Practice stream 2,2026-10-05,21.3150,-157.8090,Water temperature,22.6,°C,Made-up reading
+Practice stream 3,2026-10-05,21.2990,-157.8160,Water temperature,24.1,°C,Made-up reading
+Practice stream 4,2026-10-06,21.3110,-157.7900,Water temperature,22.0,°C,Made-up reading
+Practice stream 5,2026-10-12,21.4090,-157.8080,Water temperature,20.9,°C,Made-up reading
+Practice stream 6,2026-10-12,21.3850,-157.7800,Water temperature,22.3,°C,Made-up reading
+Practice stream 7,2026-10-13,21.4500,-157.8480,Water temperature,21.7,°C,Made-up reading

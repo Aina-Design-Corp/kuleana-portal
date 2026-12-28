@@ -27,7 +27,7 @@ effects as they are reported — inputs to the Mokunet shared map.
 |---|---|---|
 | `project`, `organization`, `agency`, `programId`, `award` | From the worksheet. `organization` is the administering State program (name and ID) — the awardee as identified today | Community organizations funded under a line are recorded as they are announced (`reports`), and as their own records if the State publishes sub-awards |
 | `island` | Set only where the enacted title names a place (30 of 91); `Statewide` where the title says so | The program reports it |
-| `moku` | Set only where the place named is unambiguous (17 of 91), each marked *confirm on first report* in `geoContext` | The program reports it — a record cannot publish without it |
+| `moku` | Set only where the place named is unambiguous (17 of 91), each shown on the pages as *read from its name, to be confirmed* until the program reports | The program reports it — a record cannot publish without it |
 | `programArea` | This registry's working taxonomy (ten areas), assigned from the title | Corrected as programs report; the State's own methodology is authoritative over it |
 | `act96Alignment` | `null` — not stated in the appropriation | The State states it |
 | `location.geoContext` | The place as the title names it, or *to be reported* | The program reports it; the TMK axis stays null (the v0 guard never references a real parcel) |

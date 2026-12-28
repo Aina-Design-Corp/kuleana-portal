@@ -1,5 +1,16 @@
 # Kuleana — commons reports — Release Notes
 
+## Version 0.5 — in preparation (research, in its moku)
+
+For Research Day at the State Capitol. The home page now speaks to
+researchers first and leads to a short demo at `/try/`, where a practice
+dataset or a visitor's own CSV falls into its moku on their own device.
+Navigation is Home, Try it, the report, and About; reference material for
+people who run the tools moves to About. Every earlier address still works.
+Corrections: released and spent amounts read *not yet reported* instead of
+$0; every moku read from a project's name says so; the island count leaves
+out Statewide projects; `/reports/` and missing pages no longer dead-end.
+
 ## Version 0.4 — 2026-10-13 (commons reports)
 
 The site becomes Kuleana's home for **commons reports** — the public side of

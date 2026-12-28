@@ -24,16 +24,22 @@ import { readFileSync, readdirSync, writeFileSync, mkdirSync, rmSync, copyFileSy
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { resolveRegistryDir } from './lib/registry-dir.mjs';
+import { mokuId } from '../site/try/moku.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const dist = join(root, 'dist');
-const VERSION = 'v0.4 (commons reports · the Green Fee report FY2027 · rule set v0.3)';
+const VERSION = 'v0.5 (commons reports · the Green Fee report FY2027 · rule set v0.3)';
 const MOKU_TOTAL = 33; // the moku the Mokunet shared map holds, all islands
 // The toolkit behind these commons reports is being generalized for community
 // monitoring under a Hui Koʻe ʻĀina contract. The footer names its repository
 // only once it exists and carries its CANON §7 row — set the address then, never before.
 const TOOLKIT_URL = 'https://github.com/Aina-Design-Corp/moku-geospatial-survey-toolkit';
 const HKA_URL = 'https://huikoeaina.ainadesign.org/';
+const REPO_URL = 'https://github.com/Aina-Design-Corp/kuleana-portal';
+// The "try it with one dataset" form. Leave null until the form exists: the
+// demo then says sign-up is not open yet. Put {moku} where the form's
+// prefilled moku answer goes, e.g. '…/viewform?usp=pp_url&entry.123={moku}'.
+const SIGNUP_URL = null;
 
 const esc = (s) => String(s)
   .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
@@ -89,16 +95,19 @@ function fiscalVisual(cohort) {
   if (!recs.length) return '';
   const by = new Map();
   for (const r of recs) {
-    const e = by.get(r.agency) ?? { appropriated: 0, released: 0, expended: 0, count: 0 };
+    const e = by.get(r.agency) ?? { appropriated: 0, released: null, expended: null, count: 0 };
     e.appropriated += r.award.amountUsd;
-    e.released += r.funding?.releasedUsd ?? 0;
-    e.expended += r.funding?.expendedUsd ?? 0;
+    // Blank is honest; zero is a claim: a sum exists only once something is reported.
+    if (r.funding?.releasedUsd != null) e.released += r.funding.releasedUsd;
+    if (r.funding?.expendedUsd != null) e.expended += r.funding.expendedUsd;
     e.count += 1;
     by.set(r.agency, e);
   }
   const rows = [...by.entries()].sort((a, b) => b[1].appropriated - a[1].appropriated);
-  const tot = { appropriated: 0, released: 0, expended: 0, count: 0 };
-  for (const [, e] of rows) for (const k of Object.keys(tot)) tot[k] += e[k];
+  const tot = { appropriated: 0, released: null, expended: null, count: 0 };
+  for (const [, e] of rows) for (const k of Object.keys(tot)) if (e[k] != null) tot[k] += e[k];
+  const reported = (n) => n == null ? '<span class="pending">not yet reported</span>' : usd(n);
+  const anyMoney = tot.released != null || tot.expended != null;
   const max = rows[0][1].appropriated || 1;
   const W = 720, labelW = 170, valueW = 110, barW = W - labelW - valueW, rowH = 26, H = rows.length * rowH + 8;
   const svgRows = rows.map(([agency, e], i) => {
@@ -107,21 +116,21 @@ function fiscalVisual(cohort) {
     const wR = Math.round((e.released / max) * barW);
     const wX = Math.round((e.expended / max) * barW);
     return `<text x="${labelW - 8}" y="${y + 17}" text-anchor="end">${esc(agency)}</text>
-<rect x="${labelW}" y="${y + 4}" width="${wA}" height="18" fill="#d5dde3"/>
+<rect x="${labelW}" y="${y + 4}" width="${wA}" height="18" fill="#d5dde3" stroke="#6b7c88"/>
 <rect x="${labelW}" y="${y + 4}" width="${wR}" height="18" fill="#1c5d8d"/>
 <rect x="${labelW}" y="${y + 4}" width="${wX}" height="18" fill="#14364f"/>
 <text x="${labelW + wA + 6}" y="${y + 17}">${usd(e.appropriated)}</text>`;
   }).join('\n');
   const tableRows = rows.map(([agency, e]) =>
-    `<tr><td><abbr title="${esc(DEPT[agency] ?? agency)}">${esc(agency)}</abbr></td><td>${e.count}</td><td>${usd(e.appropriated)}</td><td>${usd(e.released)}</td><td>${usd(e.expended)}</td></tr>`
+    `<tr><td><abbr title="${esc(DEPT[agency] ?? agency)}">${esc(agency)}</abbr></td><td>${e.count}</td><td>${usd(e.appropriated)}</td><td>${reported(e.released)}</td><td>${reported(e.expended)}</td></tr>`
   ).join('\n');
   const scope = cohort.fiscalPublic
     ? 'every funded project is shown, because the enacted budget is public; released and spent amounts appear as departments report them'
     : 'approved projects only';
   const id = `fiscal-${cohort.cohort}`;
   return `<h2>Money by department — ${esc(cohort.cohort)}${cohort.sample ? ' <span class="sample-chip">Practice data</span>' : ''}</h2>
-<p>${tot.count} projects · ${usd(tot.appropriated)} budgeted (appropriated by the Legislature) · ${usd(tot.released)} released · ${usd(tot.expended)} spent
-— ${scope}, as of ${esc(cohort.updated)}. Light bar: budgeted. Medium: released. Dark: spent.</p>
+<p>${tot.count} projects · ${usd(tot.appropriated)} budgeted (appropriated by the Legislature)${anyMoney ? ` · released: ${reported(tot.released)} · spent: ${reported(tot.expended)}` : ' · released and spent: <span class="pending">not yet reported</span>'}
+— ${scope}, as of ${esc(cohort.updated)}. ${anyMoney ? 'Light bar: budgeted. Medium: released. Dark: spent.' : 'The bars show budgeted amounts.'}</p>
 <div class="table-scroll">
 <svg class="fiscal" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-labelledby="${id}-title" aria-describedby="${id}-table">
 <title id="${id}-title">Green Fee money budgeted, released, and spent, by department, ${esc(cohort.cohort)}</title>
@@ -132,7 +141,7 @@ ${svgRows}
 <thead><tr><th scope="col">Department</th><th scope="col">Projects</th><th scope="col">Budgeted</th><th scope="col">Released</th><th scope="col">Spent</th></tr></thead>
 <tbody>
 ${tableRows}
-<tr><th scope="row">Total</th><td>${tot.count}</td><td>${usd(tot.appropriated)}</td><td>${usd(tot.released)}</td><td>${usd(tot.expended)}</td></tr>
+<tr><th scope="row">Total</th><td>${tot.count}</td><td>${usd(tot.appropriated)}</td><td>${reported(tot.released)}</td><td>${reported(tot.expended)}</td></tr>
 </tbody>
 </table>
 </div>`;
@@ -179,12 +188,18 @@ const noticeReal = (funded) =>
   'people who do the work, with a source. Nothing here is a State report, and no agency has adopted or ' +
   'endorsed this site. It is here so residents and visitors can see who is caring for a place and how it is ' +
   'doing; it decides nothing about funding, eligibility, policy, or enforcement.';
-const noticeFor = (cohort) => (cohort ? cohort.sample === true : anySample && !anyReal)
+const NOTICE_SHORT = (p) =>
+  '<strong>Kept by the people caring for each moku, not by the State.</strong> Nothing here is a State report, and no ' +
+  `agency has adopted or endorsed this site. <a href="${p}about/index.html#limits">What this record is and is not</a>.`;
+const noticeFor = (cohort, p) => (cohort ? cohort.sample === true : anySample && !anyReal)
   ? NOTICE_SAMPLE
-  : noticeReal(cohort?.fiscalPublic === true);
+  : NOTICE_SHORT(p);
 
-function page({ title, depth, body, description, cohort }) {
-  const p = '../'.repeat(depth);
+// `inlineCss` puts the stylesheet in the page, so the demo is one file that
+// also opens without a connection. `base` replaces the relative prefix (404).
+function page({ title, depth, body, description, cohort, inlineCss, base, noticeLast }) {
+  const p = base ?? '../'.repeat(depth);
+  const notice = `<div class="notice">${noticeFor(cohort, p)}</div>`;
   const crumb = cohort
     ? ` · <a href="${p}reports/${reportSlug(cohort)}/index.html">${esc(reportTitle(cohort))}</a>${cohort.sample === true ? ' · <span class="sample-chip">Practice data</span>' : ''}`
     : '';
@@ -195,7 +210,7 @@ function page({ title, depth, body, description, cohort }) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="${esc(description)}">
 <title>${esc(title)}</title>
-<link rel="stylesheet" href="${p}styles.css">
+${inlineCss ? `<style>\n${inlineCss}\n</style>` : `<link rel="stylesheet" href="${p}styles.css">`}
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -204,24 +219,25 @@ function page({ title, depth, body, description, cohort }) {
     <p class="kicker"><a href="${p}index.html">${SITE} · ${SITE_TAG}</a>${crumb}</p>
     <nav class="site-nav" aria-label="Site">
       <a href="${p}index.html">Home</a>
+      <a href="${p}try/index.html">Try it</a>
       ${cohorts.map((c) => `<a href="${p}reports/${reportSlug(c)}/index.html">${esc(reportTitle(c))}</a>`).join('\n      ')}
-      <a href="https://github.com/Aina-Design-Corp/kuleana-portal">The register and its history</a>
+      <a href="${p}about/index.html">About</a>
     </nav>
     ${body.header}
   </div>
 </header>
 <main id="main">
   <div class="wrap">
-    <div class="notice">${noticeFor(cohort)}</div>
+    ${noticeLast ? '' : notice}
     ${body.main}
+    ${noticeLast ? notice : ''}
   </div>
 </main>
 <footer class="site">
   <div class="wrap">
-    <p><strong>${SITE} · ${SITE_TAG}</strong>, kept by Āina Design Corp until the moku stewards they are built for take them on · ${esc(VERSION)}.</p>
-    <p>Every fact here traces back: this page → the record → the report's register → the source it names. Where that source is the State's, the State's record is the authority.</p>
-    <p>Moku context from the Mokunet shared map, the 33 moku of Hawaiʻi on one shared, trusted map.</p>
-    <p>The way of reporting used here is taught at <a href="${HKA_URL}">Hui Koʻe ʻĀina</a> (Moku Steward Training)${TOOLKIT_URL ? ` · the tools: <a href="${esc(TOOLKIT_URL)}">${esc(TOOLKIT_URL.replace(/^https:\/\/(github\.com\/)?/, ''))}</a>` : ''}.</p>
+    <p><strong>${SITE} · ${SITE_TAG}</strong>, kept by Āina Design Corp until the moku stewards they are built for take them on.</p>
+    <p>Every fact here traces back to the source it names. Where that source is the State's, the State's record is the authority.</p>
+    <p>This way of reporting is taught at <a href="${HKA_URL}">Hui Koʻe ʻĀina</a> (Moku Steward Training). <a href="${p}about/index.html#tools">For people who run the tools</a>.</p>
   </div>
 </footer>
 </body>
@@ -301,16 +317,18 @@ for (const cohort of cohorts) {
   for (const r of sorted) {
     totalUsd += r.award.amountUsd;
     deptSet.add(r.agency);
-    if (r.island) islandNamed += 1;
+    if (r.island && r.island !== 'Statewide') islandNamed += 1;
     if (r.moku) for (const m of r.moku.split(/\s*&\s*/)) mokuSet.add(`${r.island ?? '?'}|${m.replace(/\s*\(.*\)$/, '')}`);
     const nReports = r.reports?.length ?? 0;
     cohortReports += nReports;
     const isPub = r.publicationStatus === 'published';
+    // Until a project reports, its moku is our reading of its name in the budget.
+    const inferred = r.moku && cohort.fiscalPublic && !isPub ? ' <small class="pending">(read from its name, to be confirmed)</small>' : '';
 
     directoryRows += `<tr>
 <td><a href="../../projects/${r.slug}/index.html">${esc(r.project)}</a><br><small>${esc(r.organization ?? r.agency)}${r.organization ? ` · ${esc(r.agency)}` : ''}</small></td>
 <td>${r.island ? esc(r.island) : '<span class="pending">to be reported</span>'}</td>
-<td>${r.moku ? esc(r.moku) : '<span class="pending">to be reported</span>'}</td>
+<td>${r.moku ? esc(r.moku) + inferred : '<span class="pending">to be reported</span>'}</td>
 <td>${esc(label(r.programArea, AREA))}</td>
 <td>${usd(r.award.amountUsd)}</td>
 <td>${isPub ? 'results published' : nReports ? `${nReports} public notice${nReports === 1 ? '' : 's'}` : '<span class="pending">budget line only</span>'}</td>
@@ -372,7 +390,7 @@ them and approves this page. Right now this record is <strong>${esc(GATE_WORDS[r
         main: `<nav class="breadcrumb" aria-label="Breadcrumb"><a href="../../index.html">${SITE} · ${SITE_TAG}</a> → <a href="../../reports/${slug}/index.html">${esc(title)}</a> → ${esc(r.project)}</nav>
 <ul class="chips">
 <li>Island: ${r.island ? esc(r.island) : '<span class="pending">to be reported</span>'}</li>
-<li>Moku: ${r.moku ? esc(r.moku) : '<span class="pending">to be reported</span>'}</li>
+<li>Moku: ${r.moku ? esc(r.moku) + inferred : '<span class="pending">to be reported</span>'}</li>
 <li>Kind of work: ${esc(label(r.programArea, AREA))}</li>
 <li>Act 96 purpose: ${r.act96Alignment ? esc(label(r.act96Alignment, ALIGN)) : '<span class="pending">not yet stated</span>'}${sm}</li>
 <li>Status: ${esc(STATUS_WORDS[r.status] ?? r.status)}</li>
@@ -432,11 +450,11 @@ hosted</a> at their own address.</p>` : '';
 <div class="tile"><span class="num">${listed.length}</span><span class="lbl">Projects ${cohort.fiscalPublic ? 'funded' : 'published'}</span></div>
 <div class="tile"><span class="num">${usd(totalUsd)}</span><span class="lbl">Budgeted${isSample ? ' (practice)' : ''}</span></div>
 <div class="tile"><span class="num">${mokuSet.size} of ${MOKU_TOTAL}</span><span class="lbl">Moku named so far</span></div>
-<div class="tile"><span class="num">${islandNamed} of ${listed.length}</span><span class="lbl">Projects with a place named</span></div>
+<div class="tile"><span class="num">${islandNamed} of ${listed.length}</span><span class="lbl">Projects with an island named</span></div>
 <div class="tile"><span class="num">${published.length}</span><span class="lbl">Projects with results published</span></div>
 </div>
 <p>A project's place is known only where the budget says so. When a project's name names a place, the island is
-filled in, and the moku when it is clear, marked <em>confirm on first report</em>. Everywhere else it says <em>to be
+filled in, and the moku when it is clear, marked <em>to be confirmed</em>. Everywhere else it says <em>to be
 reported</em>. The map fills in from the projects themselves, not from guesses.</p>
 ${fiscal}
 <h2>The funded projects, by island and moku</h2>
@@ -499,98 +517,185 @@ ${fiscalHtml}
 `);
 }
 
+// --- the demo ------------------------------------------------------------------
+// One self-contained page: styles, script, State moku snapshot and practice
+// data are all inlined, so it makes no request after it loads.
+const dataFile = (f) => readFileSync(join(root, 'site', 'data', f), 'utf8');
+const tryFile = (f) => readFileSync(join(root, 'site', 'try', f), 'utf8');
+const mokuNames = JSON.parse(dataFile('moku-names.json'));
+const mokuByLabel = new Map(mokuNames.moku.flatMap((m) =>
+  [m.name, m.alsoCalled].filter(Boolean).map((n) => [mokuId(m.island, n), m.id])));
+const onRecord = {};
+for (const cohort of cohorts.filter((c) => c.fiscalPublic)) {
+  for (const r of cohort.records.filter((r) => r.moku && r.island)) {
+    for (const label of r.moku.split(/\s*&\s*/)) {
+      const id = mokuByLabel.get(mokuId(r.island, label));
+      if (!id) throw new Error(`${r.id}: "${label}, ${r.island}" is not one of the 33 moku in site/data/moku-names.json`);
+      (onRecord[id] ??= []).push({ project: r.project, slug: r.slug });
+    }
+  }
+}
+const tryData = JSON.stringify({
+  map: JSON.parse(dataFile('moku.geojson')), names: mokuNames.moku, reviewed: mokuNames.reviewed, onRecord, signup: SIGNUP_URL,
+  practice: { stream: dataFile('practice-stream-survey.csv'), reef: dataFile('practice-reef-survey.csv') },
+}).replaceAll('<', '\\u003c');
+mkdirSync(join(dist, 'try'), { recursive: true });
+writeFileSync(join(dist, 'try', 'index.html'), page({
+  title: `Place a dataset in its moku — ${SITE} · ${SITE_TAG}`,
+  description: 'A short demonstration: see research data fall into its moku, the traditional district it was collected in, and what that adds. Runs on your phone; nothing is uploaded.',
+  depth: 1,
+  noticeLast: true, // a visitor scanning the poster sees the choices first
+  inlineCss: readFileSync(join(root, 'site', 'styles.css'), 'utf8') + tryFile('try.css'),
+  body: {
+    header: `<h1>Whose place is your data from?</h1>
+<p class="tagline">See a dataset fall into its moku, a traditional district running from the mountain to the sea. It takes about
+two minutes. Nothing is uploaded.</p>`,
+    main: `${tryFile('body.html')}
+<script type="application/json" id="try-data">${tryData}</script>
+<script type="module">
+${tryFile('moku.js').replace(/^export /gm, '')}
+${tryFile('app.js')}
+</script>`,
+  },
+}));
+
 // --- home ----------------------------------------------------------------------
 
 const index = page({
-  title: `${SITE} · ${SITE_TAG} — each moku, known by the work done in it`,
-  description: 'Caring for the land and water of each moku of Hawaiʻi, mountain to sea, in one public record — land trusts, community groups, crews, schools, families, agencies: who is caring for which place, what they do, and how the place responds, kept in common for residents and visitors. With the Kuleana · trail and park guide, a web app under development.',
+  title: `${SITE} · ${SITE_TAG} — your research, in its moku`,
+  description: 'Put research data in its moku, the traditional district it was collected in, so the people who care for that place can find it, question it and use it. With a short demo that runs on your phone, and public reports of the work done in each moku of Hawaiʻi.',
   depth: 0,
   body: {
-    header: `<h1>Each moku, known by the work done in it</h1>
-<p class="tagline">Many hands care for each moku, the district that runs from the mountain to the sea: its forests,
-streams, shoreline, and reefs, and the life they hold. Their <strong>commons reports</strong> add what they do, where,
-and how the land and water respond to one public record that keeps growing, so residents and visitors can see how a
-place is doing and take part in its care.</p>
-<div class="app-callout">
+    header: `<h1>Your research happened somewhere. Whose place is it?</h1>
+<p class="tagline">A <strong>moku</strong> is a traditional district, running from the mountain to the sea. Put your data in its
+moku and the people who care for that place can find it, question it and use it.</p>
+<p class="hero-action"><a class="cta" href="try/index.html">Try it with practice data</a> <span>About two minutes, on your phone. Nothing is uploaded.</span></p>`,
+    main: `<h2>What placing data in a moku adds</h2>
+<ol class="ideas">
+<li><strong>Place it.</strong> Your data points fall into a moku: a stream reading in Koʻolaupoko, Oʻahu, or a reef survey off Kona.</li>
+<li><strong>Give it context.</strong> Who cares for this place, what did they agree to share, and what comes back to them?</li>
+<li><strong>Keep it.</strong> Your original stays untouched in your own repository, such as ScholarSpace. We link to it.</li>
+</ol>
+<p>The location says where. The people of the moku say what it means there. A dataset needs both before anyone can speak of
+community impact.</p>
+
+<h2>Questions researchers ask</h2>
+<dl class="answers">
+<dt>Do I have to give you my data?</dt>
+<dd>No. The demo runs on your own device. When you try it with us, your data stays where you keep it and we link to it.</dd>
+<dt>Who owns it?</dt>
+<dd>Placing data in a moku changes nothing about ownership. Your agreements with your institution and with the community still hold.</dd>
+<dt>What about sensitive places or knowledge?</dt>
+<dd>Leave them out. Do not open or send us locations of burials, cultural sites or rare species, or knowledge a community has
+asked to keep. Naming the moku alone is often enough.</dd>
+<dt>How is it cited?</dt>
+<dd>By your own citation and your repository's DOI. The moku is added context, not a new version of your dataset.</dd>
+<dt>Can I change my mind?</dt>
+<dd>Trying one dataset with us publishes nothing. If you later choose to list it, we can take it off the pages, but earlier
+versions stay in the public history. Settle it with the community first.</dd>
+<dt>Does this replace my data management plan?</dt>
+<dd>No. It sits beside the plan your funder asks for and adds the place and its people.</dd>
+</dl>
+
+<h2>What it looks like when people report by moku</h2>
+<p>A <strong>commons report</strong> is a public record, by moku, of who is caring for a place, what they did, and where each
+fact came from. The first follows State funding to the places it reaches. It is young: most projects have not reported yet.</p>
+<div class="docs-grid">
+${reportCards.join('\n')}
+<div class="card"><h3><a href="https://huikoeaina.ainadesign.org/crb-monitoring">Beetle monitoring at Magoon Maker Lab</a></h3>
+<p>Field records from Mānoa, in the Kona moku of Oʻahu: people count the coconut rhinoceros beetles found at a compost site, a
+steward reviews the records, and the public sees the totals. Kept by Hui Koʻe ʻĀina.</p></div>
+</div>
+<p>Community measurements and research data are gathered by the
+<a href="https://aina-design-corp.github.io/mokulearner-research/">Mokunet Research Commons</a>, whose intake is being tested
+now. You do not need to learn its tools to begin; start with one dataset and we will work through it with you.</p>
+
+<h2>Out on the land</h2>
+<div class="card">
 <p class="app-stage">Under development</p>
 <p><a href="${GUIDE_URL}"><strong>Kuleana · trail and park guide</strong></a> — a web app, with phone apps for Android
 and iOS to follow. It finds Oʻahu's State trails and State parks by moku, so you know whose place you are walking in
 before you set out. Expect gaps while it is built.</p>
-</div>
-<p class="meta">${cohorts.length} commons report${cohorts.length === 1 ? '' : 's'} · published by Āina Design Corp</p>`,
-    main: `<h2>The commons reports</h2>
-<p>A commons report is the public side of a record kept in common: who is caring for a place, what they did, what came
-of it, and where each fact came from. A report can follow a land trust's own work, a community group's season, or a
-watershed's monitoring; some, as the Green Fee report does, follow State funding to the places it reaches. Every report
-follows the same rules and the same review.</p>
-<div class="docs-grid">
-${reportCards.join('\n')}
-</div>
-<p>Reports that do not start from a budget line are the next thing the register will hold. They start with who the
-steward is and the moku they work in; the rules for them are being written with Hui Koʻe ʻĀina, and they will enter
-through the same review. None is published yet.</p>
-<p>What a moku can know reaches past any one report. Researchers and community groups add water, soil, species, and
-community measurements, each tied to its moku, to the
-<a href="https://aina-design-corp.github.io/mokulearner-research/">Mokunet Research Commons</a>, whose community intake
-is being tested now. It gathers more than the field survey a project uses to report its results, and that survey stays
-as it is: a report says what the work did, and the research commons shows how the place is responding.</p>
-<h2>How a record grows</h2>
-<div class="card gate">
-<p>Every record in a commons report is added in three kinds of step, each with its own rule:</p>
-<ul>
-<li><strong>Public notices</strong> — something said publicly about the work, with a link to where it was said. These
-go on the page as soon as someone records them.</li>
-<li><strong>Place</strong> — the island and the moku, confirmed by the people doing the work. Results count in their moku,
-or they do not count at all.</li>
-<li><strong>Story and results</strong> — the work in its own words, and the numbers it reports. These wait for review:
-the record needs a story, at least one result, a source, and its moku, and then a person approves it.
-<em>A person publishes, never software.</em></li>
-</ul>
-</div>
-<p>Information arrives however it arrives. The Green Fee list came from the State's budget worksheet, a PDF read with
-help and typed into the register, every figure traced to its page; a spreadsheet loads on its own. Whatever its source,
-every record is checked against the same rules. The pages and each report's data download are rebuilt from the
-register, so they can never disagree, and every change is kept in the history, so anyone can see what changed and who
-approved it.</p>
-<p>A new report is one new file. The State's maps and dashboards stay the State's; a report links to them and never
-replaces them. The rules the register is checked against are published with it, along with a second rule set for a
-program that wants to track budget releases and spending.</p>
-<h2>How these reports are made</h2>
-<p>Two documents to read, written for managers and stewards and for anyone copying the method for another place.</p>
-<div class="docs-grid">
-<div class="card"><h3><a href="docs/01-overview-replication.html">1 · Why these reports exist, and how to copy them</a></h3>
-<p>Why the reports exist — a moku as a whole system, with funded projects as inputs among others and the
-community's observations as the record of how the whole responds — who owns what, how to copy it, and a made-up year
-as a worked example.</p></div>
-<div class="card"><h3><a href="docs/03-responsible-use-public-access.html">3 · What a commons report is for, and the rules that keep it honest</a></h3>
-<p>Holding public money and public promises to account, and letting anyone analyze the published record: who reviews
-what, what anyone may do with the record, what no one may, what it never stores, and how to cite it.</p></div>
-</div>
-<h3>The baseline use case</h3>
-<p>The first report was built as a Green Fee reporting system, and two documents from that baseline are kept for
-whoever runs the tools or wants to see the method at its most concrete. They are reference material, not reading
-for a steward: <a href="docs/02-registry-analytics-reference.html">Document 2, the register field by field</a>
-(what each field means, the review steps, the rules for reporting a number, the automatic checks), and
-<a href="docs/04-direct-entry-demonstration.html">Document 4, reporting from the field with ArcGIS Survey123</a>
-(a plain web form that sends a report to the map layer with the same fields and checks as the survey form, the
-method being put to work at the Magoon Maker Lab). Both use a made-up funding year as their example.</p>
-<h2>Who keeps these reports</h2>
-<p>Kuleana is responsibility and right together: a place that is yours to care for. The people closest to the land
-are the best judges of what the numbers mean. What a steward sees on the ground is the guidance behind every figure
-here, and every figure traces back to who saw it, where, and when. These reports are the first public record of
-Mokunet, a network across moku, still being built, that brings together what the moku report so it can support the
-care of the land. The network's community learning hub,
-<a href="https://huikoeaina.ainadesign.org/">Hui Koʻe ʻĀina</a>, teaches this way of reporting in
-<a href="https://huikoeaina.ainadesign.org/career-pathways">Moku Steward Training</a>, and the people in that
-training are who these reports are built to be kept by. Until they take them on, Āina Design Corp keeps them.</p>
-<p>Everything here is open. Anyone responsible for caring for a place and telling its story — a land trust, a community
-group, a crew, a program tracking its funded projects — may take the record, the pages, the checks, and the handbook
-and use them: the code under MIT, the record and the writing under CC BY 4.0.
-<a href="https://github.com/Aina-Design-Corp/kuleana-portal/blob/main/CONTRIBUTING.md">How to add to it</a>, and the
-<a href="https://github.com/Aina-Design-Corp/kuleana-portal/tree/main/docs/handbook">handbook</a> for project leads,
-the coordinator, and reviewers.</p>`,
+</div>`,
   },
 });
 writeFileSync(join(dist, 'index.html'), index);
+
+// --- about ---------------------------------------------------------------------
+
+mkdirSync(join(dist, 'about'), { recursive: true });
+writeFileSync(join(dist, 'about', 'index.html'), page({
+  title: `About — ${SITE} · ${SITE_TAG}`,
+  description: 'What this record is, the rules that keep it honest, what it is not, and the reference material for people who run the tools.',
+  depth: 1,
+  body: {
+    header: `<h1>About this record</h1>
+<p class="tagline">Kuleana is responsibility and right together: a place that is yours to care for. This is a public record of
+people doing that, moku by moku.</p>`,
+    main: `<h2>Why moku</h2>
+<p>A moku runs from the mountain to the sea, so the forest, the stream, the shore and the reef are read together. It says whose
+place this is and who answers for it. It is not a land-use district and has no legal force. There are 33 moku, and several share a
+name, so the island is always given: Kona, Oʻahu is not Kona, Hawaiʻi.</p>
+
+<h2>How a record grows</h2>
+<ul>
+<li><strong>Public notices.</strong> Something said publicly about the work, with a link to where it was said.</li>
+<li><strong>Place.</strong> The island and the moku. We may read it from a project's name; the people doing the work confirm it.</li>
+<li><strong>Story and results.</strong> The work in its own words and the numbers it reports, each with its source. A person reviews
+them first. <em>A person publishes, never software.</em></li>
+</ul>
+<p>What has not been reported is left blank. Blank is honest; zero is a claim.</p>
+
+<h2>Using it</h2>
+<p>Anyone may read, cite, compare and build on the record. Name the source and the date you read it, and say plainly what is your
+own analysis. Do not use it to rank communities, and do not present a figure without its source.</p>
+<p>More detail: <a href="../docs/01-overview-replication.html">why these reports exist and how to copy them</a>, and
+<a href="../docs/03-responsible-use-public-access.html">the full rules for use and citation</a>.</p>
+
+<h2 id="limits">What this record is and is not</h2>
+<p>${noticeReal(false)}</p>
+<p>Moku boundaries in the demo come from the Hawaiʻi Statewide GIS Program, simplified for display. They are not legal boundaries.</p>
+
+<h2>Who keeps it</h2>
+<p>Āina Design Corp keeps these reports until the stewards they are built for take them on. They are the first public record of
+Mokunet, a network across moku that is still being built. Its learning hub, <a href="${HKA_URL}">Hui Koʻe ʻĀina</a>, teaches this
+way of reporting in <a href="https://huikoeaina.ainadesign.org/career-pathways">Moku Steward Training</a>.</p>
+
+<h2 id="tools">For people who run the tools</h2>
+<p>None of this is needed to take part. It is here for anyone who maintains the record or wants to copy it.</p>
+<ul>
+<li><a href="${REPO_URL}">The record and its full history</a>, and <a href="${REPO_URL}/blob/main/CONTRIBUTING.md">how to add to it</a></li>
+<li><a href="${REPO_URL}/tree/main/docs/handbook">The handbook</a> for project leads, the coordinator and reviewers</li>
+<li><a href="../docs/02-registry-analytics-reference.html">Every field in the record, explained</a></li>
+<li><a href="../docs/04-direct-entry-demonstration.html">Reporting from the field with ArcGIS Survey123</a>, a prototype</li>
+<li><a href="${TOOLKIT_URL}">The toolkit</a> these reports are built with</li>
+</ul>
+<p>The code is open under MIT, the record and the writing under CC BY 4.0. The State's moku boundaries are the State's.
+<small>Version ${esc(VERSION)}.</small></p>`,
+  },
+}));
+
+// --- /reports/ and not found -----------------------------------------------------
+
+writeFileSync(join(dist, 'reports', 'index.html'), page({
+  title: `Commons reports — ${SITE} · ${SITE_TAG}`,
+  description: 'The commons reports published so far.',
+  depth: 1,
+  body: {
+    header: '<h1>The commons reports</h1>',
+    main: `<div class="docs-grid">\n${reportCards.join('\n').replaceAll('href="reports/', 'href="')}\n</div>`,
+  },
+}));
+// GitHub Pages serves this for any missing address, at any depth, so its links start at the root.
+writeFileSync(join(dist, '404.html'), page({
+  title: `Page not found — ${SITE} · ${SITE_TAG}`,
+  description: 'This page does not exist.',
+  depth: 0,
+  base: '/',
+  body: {
+    header: '<h1>That page is not here</h1>',
+    main: '<p>Go to the <a href="/index.html">home page</a>, or <a href="/try/index.html">place a dataset in its moku</a>.</p>',
+  },
+}));
 
 console.log(`built: ${cohorts.length} report page(s), ${listedCount} project page(s) + home (${publishedCount} published, ${gatedCount} held by the gate, ${reportsCount} notice(s) on record), projection(s): ${cohorts.map((c) => c.cohort + '.published.json').join(', ')}`);

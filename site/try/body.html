@@ -1,0 +1,60 @@
+<noscript><p>This demo needs JavaScript. The <a href="../index.html">home page</a> explains the idea without it.</p></noscript>
+<p id="try-status" class="sr-only" role="status"></p>
+
+<section id="s1" class="step" tabindex="-1" aria-labelledby="h1s">
+<h2 id="h1s">1 · Choose something to place</h2>
+<div class="choices">
+<button type="button" class="choice" data-practice="stream"><strong>A stream survey</strong><span>7 readings on Oʻahu · practice data</span></button>
+<button type="button" class="choice" data-practice="reef"><strong>A reef survey</strong><span>6 readings offshore of Oʻahu · practice data</span></button>
+</div>
+<p>Or use something of your own. It stays on this device; nothing is uploaded.</p>
+<div class="row">
+<button type="button" class="btn ghost" id="here">Where I am now</button>
+<label class="btn ghost" for="file">Open a CSV file</label><input type="file" id="file" class="sr-only" accept=".csv,text/csv">
+</div>
+<details><summary>Type a latitude and longitude</summary>
+<form id="coords" class="row"><label>Latitude <input id="lat" inputmode="text" autocomplete="off" placeholder="21.3073"></label>
+<label>Longitude <input id="lng" inputmode="text" autocomplete="off" placeholder="-157.8573"></label>
+<button class="btn ghost">Place it</button></form></details>
+<div id="columns" hidden><p>Which columns hold the location?</p><div class="row"><label>Latitude <select id="colLat"></select></label>
+<label>Longitude <select id="colLng"></select></label><button type="button" class="btn" id="useCols">Use these columns</button></div></div>
+<p id="problem" class="problem" role="alert" hidden></p>
+<p class="small">Please do not open a file that locates burials, cultural sites, rare species, or knowledge a community has asked to keep.</p>
+</section>
+
+<section id="s2" class="step" tabindex="-1" aria-labelledby="h2s" hidden>
+<h2 id="h2s">2 · See its moku</h2>
+<p id="what"></p>
+<div id="map"></div>
+<div id="confirm"></div>
+<div id="counts"></div>
+<p class="small">This shows <em>where</em>, not <em>impact</em>. What the data means for a place comes from the people in the next step.</p>
+<button type="button" class="btn" data-go="s3">Next: give it context</button>
+</section>
+
+<section id="s3" class="step" tabindex="-1" aria-labelledby="h3s" hidden>
+<h2 id="h3s">3 · Give it context</h2>
+<div id="record"></div>
+<p>Three questions worth answering with the people of that moku. A few words each is plenty, and you can leave any blank.</p>
+<label class="q">Who there could use this?<textarea id="q1" rows="2" placeholder="For example: the group restoring the stream"></textarea></label>
+<label class="q">What did they agree to share?<textarea id="q2" rows="2" placeholder="For example: readings yes, exact sites no"></textarea></label>
+<label class="q">What comes back to them?<textarea id="q3" rows="2" placeholder="For example: a yearly summary and a visit"></textarea></label>
+<button type="button" class="btn" data-go="s4">Next: take it with you</button>
+</section>
+
+<section id="s4" class="step" tabindex="-1" aria-labelledby="h4s" hidden>
+<h2 id="h4s">4 · Take it with you</h2>
+<div id="summary" class="card"></div>
+<div class="row"><button type="button" class="btn ghost" id="dlData">Download the data with moku added</button>
+<button type="button" class="btn ghost" id="dlNote">Download the read-me</button></div>
+<p class="small">Your original file is unchanged. Keep it in your own repository, such as ScholarSpace; that is where it is preserved and cited.</p>
+<button type="button" class="btn" data-go="s5">Next: try one of yours</button>
+</section>
+
+<section id="s5" class="step" tabindex="-1" aria-labelledby="h5s" hidden>
+<h2 id="h5s">5 · Try it with one of your datasets</h2>
+<p>Tell us about one dataset you already have. We will work through it with you: its moku, who it matters to, and how to link to it where it is kept.</p>
+<div id="signup"></div>
+<button type="button" class="btn ghost" id="again">Start again</button>
+</section>
+<p class="small" id="credit"></p>

@@ -1,0 +1,7 @@
+site,date,latitude,longitude,measure,value,unit,notes
+Practice reef 1,2026-09-14,21.2650,-157.8400,Coral cover,12,percent,Made-up reading
+Practice reef 2,2026-09-14,21.2690,-157.8330,Coral cover,9,percent,Made-up reading
+Practice reef 3,2026-09-15,21.2700,-157.7200,Coral cover,15,percent,Made-up reading
+Practice reef 4,2026-09-21,21.4550,-157.7900,Coral cover,31,percent,Made-up reading
+Practice reef 5,2026-09-21,21.4700,-157.8150,Coral cover,27,percent,Made-up reading
+Practice shore 6,2026-09-22,21.4130,-157.7900,Limu cover,18,percent,Made-up reading

@@ -8,6 +8,7 @@
   "scripts": {
     "intake": "node scripts/intake.mjs",
     "validate": "node scripts/validate.mjs && node scripts/validate.mjs --registry schemas/fixtures/v0 && node scripts/validate.mjs --registry schemas/fixtures/v1",
+    "test": "node --test tests/*.test.mjs",
     "build": "npm run validate && node scripts/build.mjs",
     "serve": "npx serve dist"
   }
