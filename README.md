@@ -124,6 +124,17 @@ third instance of that rule: the `validate` check is required on `main`, so
 an invalid registry cannot merge, and findings surface on the pull request
 itself (job summary in plain language, per-file annotations).
 
+## The moku demo
+
+`/try/` shows a dataset falling into its moku, for researchers who scan the Research Day poster. It is one self-contained
+page: `scripts/build.mjs` inlines `site/try/` (page, styles, script) and `site/data/` (the State's moku boundaries, the 33
+names, two made-up practice datasets). It makes no request after it loads, and nothing a visitor opens leaves the device.
+
+- `npm test` checks placement, the CSV reader and the 33 ids.
+- `node scripts/snapshot-moku.mjs` refreshes the boundaries. They are the State's, simplified for display, not a legal
+  boundary, and **not** covered by this repository's licences.
+- `SIGNUP_URL` in `scripts/build.mjs` holds the sign-up form's address. Until it is set, the demo says sign-up is not open yet.
+
 ## Roadmap
 
 - **FY2027 enacted cohort, by moku — SHIPPED 2026-10-12** — the 91 projects
@@ -165,7 +176,7 @@ intake/      Drop zone for award data sources (.xlsx/.csv → draft records); sa
 registry/    Award Registry Manifest (FY2027.json — the enacted cohort, schema v0.3)
 schemas/     JSON Schemas: v0.3 (stakeholder shape) and v1.0 (program-data shape) + CI fixtures
              (fixtures/v0 = the fictional FY2026 cohort; fixtures/v1 = a v1 cohort at three gate states)
-site/        Static Commons Report source (built to GitHub Pages)
+site/        Static site source: styles, documents, the moku demo (try/) and its data (data/)
 docs/        The handbook (handbook/: project-lead manual, coordinator runbook, reviewer guide),
              the FY2027 cohort and its rules (COHORT-FY2027.md), release notes, intake
              doctrine (INTAKE.md), schema v1 doctrine (SCHEMA-V1.md), enterprise
